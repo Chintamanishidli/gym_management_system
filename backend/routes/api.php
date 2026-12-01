@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\TrainingPlaneController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -66,6 +67,7 @@ Route::middleware('web')->group(function () {
     })->middleware('auth');
 
     Route::middleware(['auth', 'can:manage-members'])->group(function () {
+        Route::get('/training-planes', [TrainingPlaneController::class, 'index']);
         Route::get('/members', [MemberController::class, 'index']);
         Route::post('/members', [MemberController::class, 'store']);
         Route::put('/members/{member}', [MemberController::class, 'update']);
