@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
-export default function AddMember() {
+import { apiFetch } from './api/session';
+
+export default function AddMember({ canDelete = false }) {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -48,7 +50,7 @@ useEffect(() => {
     setListError('');
 
     try {
-      const response = await fetch('/api/members', {
+      const response = await apiFetch('/api/members', {
         headers: { Accept: 'application/json' },
         signal: controller.signal,
       });
@@ -77,7 +79,6 @@ useEffect(() => {
 }, [listVersion]);
 
 
-
   async function handleSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -93,7 +94,7 @@ useEffect(() => {
     setMessage("");
 
     try {
-      const response = await fetch(editing ? `/api/members/${editing.id}` : "/api/members", {
+      const response = await apiFetch(editing ? `/api/members/${editing.id}` : "/api/members", {
         method: editing ? "PUT" : "POST",
         headers: {
           "Content-Type": "application/json",
@@ -124,6 +125,32 @@ useEffect(() => {
       setSaving(false);
     }
   }
+  async function handleDelete(member) {
+  const confirmed = window.confirm(
+    `Delete ${member.name} (member ID ${member.id})? This cannot be undone.`
+  );
+  if (!confirmed) return;
+
+  try {
+    const response = await apiFetch(`/api/members/${member.id}`, {
+      method: 'DELETE',
+    });
+
+    if (!response.ok) {
+      setMessage(`Could not delete the member (HTTP ${response.status}).`);
+      return;
+    }
+
+    if (editing?.id === member.id) {
+      setEditing(null);
+    }
+
+    setMessage(`Deleted ${member.name}.`);
+    setListVersion(version => version + 1);
+  } catch {
+    setMessage('Could not reach Laravel. Please try again.');
+  }
+}
 
   return (
     <main>
@@ -173,76 +200,8 @@ useEffect(() => {
         </fieldset>
       </form>
       <p role="status">{message}</p>
-{/* <section aria-labelledby="members-heading">
-  <h2 id="members-heading">Registered Members</h2>
-
-  <form role="search" onSubmit={handleSearch}>
-  <label htmlFor="member-search">Search by name or phone number</label>
-  <input
-    id="member-search"
-    type="search"
-    placeholder="Enter a name or phone number"
-    value={searchInput}
-    onChange={event => setSearchInput(event.target.value)}
-  />
-  <button type="submit">Search</button>
-  <button type="button" onClick={clearSearch}>Clear</button>
-</form>
-
-{!loadingMembers && !listError && members.length > 0 &&
-  filteredMembers.length === 0 && (
-    <p role="status">No members found for “{searchTerm}”.</p>
-  )}
-
-  {loadingMembers && <p role="status">Loading members…</p>}
-
-  {listError && (
-    <p role="alert">
-      {listError}{' '}
-      <button
-        type="button"
-        onClick={() => setListVersion(version => version + 1)}
-      >
-        Retry
-      </button>
-    </p>
-  )}
-
-  {!loadingMembers && !listError && members.length === 0 && (
-    <p>No members registered yet.</p>
-  )}
-
-  {members.length > 0 && (
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">ID</th>
-          <th scope="col">Name</th>
-          <th scope="col">Phone</th>
-          <th scope="col">Email</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {members.map(member => (
-          <tr key={member.id}>
-            <td>{member.id}</td>
-            <td>{member.name}</td>
-            <td>{member.phone}</td>
-            <td>{member.email || '—'}</td>
-            <td><button type="button" disabled={saving} onClick={() => {
-              setEditing(member);
-              setMessage("");
-              window.scrollTo(0, 0);
-            }}>Edit</button></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )}
-</section> */}
-<section aria-labelledby="members-heading">
-  <h2 id="members-heading">Registered Members</h2>
+        <section aria-labelledby="members-heading">
+          <h2 id="members-heading">Registered Members</h2>
 
   <form role="search" onSubmit={handleSearch}>
     <label htmlFor="member-search">Search by name or phone number</label>
@@ -259,66 +218,71 @@ useEffect(() => {
     </div>
   </form>
 
-  <div style={{ marginTop: "12px", overflowX: "auto" }}>
-    {loadingMembers && <p role="status">Loading members…</p>}
+    <div style={{ marginTop: "12px", overflowX: "auto" }}>
+      {loadingMembers && <p role="status">Loading members…</p>}
 
-    {listError && (
-      <p role="alert">
-        {listError}{" "}
-        <button
-          type="button"
-          onClick={() => setListVersion(version => version + 1)}
-        >
-          Retry
-        </button>
-      </p>
-    )}
-
-    {!loadingMembers && !listError && (
-      filteredMembers.length > 0 ? (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">ID</th>
-              <th scope="col">Name</th>
-              <th scope="col">Phone</th>
-              <th scope="col">Email</th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredMembers.map(member => (
-              <tr key={member.id}>
-                <td>{member.id}</td>
-                <td>{member.name}</td>
-                <td>{member.phone}</td>
-                <td>{member.email || "—"}</td>
-                <td>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => {
-                      setEditing(member);
-                      setMessage("");
-                      window.scrollTo(0, 0);
-                    }}
-                  >
-                    Edit
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p role="status">
-          {searchTerm
-            ? `No members found for “${searchTerm}”.`
-            : "No members registered yet."}
+      {listError && (
+        <p role="alert">
+          {listError}{" "}
+          <button
+            type="button"
+            onClick={() => setListVersion(version => version + 1)}
+          >
+            Retry
+          </button>
         </p>
-      )
-    )}
-  </div>
+      )}
+
+      {!loadingMembers && !listError && (
+        filteredMembers.length > 0 ? (
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Name</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Email</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredMembers.map(member => (
+                <tr key={member.id}>
+                  <td>{member.id}</td>
+                  <td>{member.name}</td>
+                  <td>{member.phone}</td>
+                  <td>{member.email || "—"}</td>
+                  <td>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        setEditing(member);
+                        setMessage("");
+                        window.scrollTo(0, 0);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    {canDelete && (
+                      <button type="button" onClick={() => handleDelete(member)}>
+                        Delete
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p role="status">
+            {searchTerm
+              ? `No members found for “${searchTerm}”.`
+              : "No members registered yet."}
+          </p>
+        )
+      )}
+    </div>
 </section>
     </main>
   );

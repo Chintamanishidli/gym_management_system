@@ -25,6 +25,15 @@ class MemberController extends Controller
         return response()->json($member);
     }
 
+    public function destroy(Member $member)
+{
+    abort_unless(request()->user()->role === 'owner', 403);
+
+    $member->delete();
+
+    return response()->noContent();
+}
+
     private function validatedDetails(Request $request): array
     {
         return $request->validate([
