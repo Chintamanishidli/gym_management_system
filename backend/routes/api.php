@@ -5,6 +5,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
+use App\Http\Controllers\TrainingPlaneController;
 
 Route::middleware('web')->group(function () {
     Route::get('/session', function (Request $request) {
@@ -66,6 +67,7 @@ Route::middleware('web')->group(function () {
     })->middleware('auth');
 
     Route::middleware(['auth', 'can:manage-members'])->group(function () {
+        Route::get('/training-planes', [\App\Http\Controllers\TrainingPlaneController::class, 'index']);
         Route::get('/members', [MemberController::class, 'index']);
         Route::post('/members', [MemberController::class, 'store']);
         Route::put('/members/{member}', [MemberController::class, 'update']);
