@@ -18,7 +18,10 @@ class AppServiceProvider extends ServiceProvider
      * Bootstrap any application services.
      */
     public function boot(): void
-    {
-        //
-    }
+{
+    \Illuminate\Support\Facades\Gate::define(
+        'manage-members',
+        fn (\App\Models\User $user) => in_array($user->role, ['owner', 'staff'], true)
+    );
+}
 }

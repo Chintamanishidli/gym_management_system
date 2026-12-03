@@ -1,13 +1,46 @@
 import { useEffect, useState } from "react";
 
-export default function AddMember() {
+import { apiFetch } from './api/session';
+
+export default function AddMember({ canDelete = false }) {
+  const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
-    const [members, setMembers] = useState([]);
-const [loadingMembers, setLoadingMembers] = useState(true);
-const [listError, setListError] = useState('');
-const [listVersion, setListVersion] = useState(0);
+  const [members, setMembers] = useState([]);
+  const [searchInput, setSearchInput] = useState("");
+const [searchTerm, setSearchTerm] = useState("");
+
+const nameQuery = searchTerm.toLowerCase();
+const phoneQuery = /^[+\d\s().-]+$/.test(searchTerm)
+  ? searchTerm.replace(/\D/g, "")
+  : "";
+
+const filteredMembers = members.filter(member => {
+  if (!searchTerm) return true;
+
+  const matchesName = member.name.toLowerCase().includes(nameQuery);
+  const phoneDigits = String(member.phone ?? "").replace(/\D/g, "");
+  const matchesPhone = phoneQuery !== "" && phoneDigits.includes(phoneQuery);
+
+  return matchesName || matchesPhone;
+});
+
+function handleSearch(event) {
+  event.preventDefault();
+  setSearchTerm(searchInput.trim());
+}
+
+function clearSearch() {
+  setSearchInput("");
+  setSearchTerm("");
+}
+
+
+  const [loadingMembers, setLoadingMembers] = useState(true);
+  const [listError, setListError] = useState('');
+  const [listVersion, setListVersion] = useState(0);
+  
 
 useEffect(() => {
   const controller = new AbortController();
@@ -17,7 +50,7 @@ useEffect(() => {
     setListError('');
 
     try {
-      const response = await fetch('/api/members', {
+      const response = await apiFetch('/api/members', {
         headers: { Accept: 'application/json' },
         signal: controller.signal,
       });
@@ -46,7 +79,6 @@ useEffect(() => {
 }, [listVersion]);
 
 
-
   async function handleSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -62,8 +94,8 @@ useEffect(() => {
     setMessage("");
 
     try {
-      const response = await fetch("/api/members", {
-        method: "POST",
+      const response = await apiFetch(editing ? `/api/members/${editing.id}` : "/api/members", {
+        method: editing ? "PUT" : "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
@@ -82,9 +114,10 @@ useEffect(() => {
         return;
       }
 
-           const saved = await response.json();
-      setMessage(`Saved ${saved.name}. Member ID: ${saved.id}.`);
+      const saved = await response.json();
+      setMessage(`${editing ? "Updated" : "Registered"} ${saved.name}. Member ID: ${saved.id}.`);
       form.reset();
+      setEditing(null);
       setListVersion(version => version + 1);
     } catch {
       setMessage("Could not reach the API. Check that Laravel is running.");
@@ -92,17 +125,44 @@ useEffect(() => {
       setSaving(false);
     }
   }
+  async function handleDelete(member) {
+  const confirmed = window.confirm(
+    `Delete ${member.name} (member ID ${member.id})? This cannot be undone.`
+  );
+  if (!confirmed) return;
+
+  try {
+    const response = await apiFetch(`/api/members/${member.id}`, {
+      method: 'DELETE',
+    });
+
+    if (!response.ok) {
+      setMessage(`Could not delete the member (HTTP ${response.status}).`);
+      return;
+    }
+
+    if (editing?.id === member.id) {
+      setEditing(null);
+    }
+
+    setMessage(`Deleted ${member.name}.`);
+    setListVersion(version => version + 1);
+  } catch {
+    setMessage('Could not reach Laravel. Please try again.');
+  }
+}
 
   return (
     <main>
-      <h1>Add Member</h1>
+      <h1>{editing ? `Edit Member #${editing.id}` : "Add Member"}</h1>
 
-      <form onSubmit={handleSubmit}>
+      <form key={editing?.id ?? "new"} onSubmit={handleSubmit}>
+        <fieldset disabled={saving}>
         <p>
           <label>
             Name
             <br />
-            <input name="name" autoComplete="name" maxLength={255} required />
+            <input defaultValue={editing?.name ?? ""} name="name" autoComplete="name" maxLength={255} required />
           </label>
         </p>
         <p>
@@ -111,6 +171,7 @@ useEffect(() => {
             <br />
             <input
               name="phone"
+              defaultValue={editing?.phone ?? ""}
               type="tel"
               autoComplete="tel"
               maxLength={20}
@@ -124,6 +185,7 @@ useEffect(() => {
             <br />
             <input
               name="email"
+              defaultValue={editing?.email ?? ""}
               type="email"
               autoComplete="email"
               maxLength={255}
@@ -132,53 +194,95 @@ useEffect(() => {
         </p>
 
         <button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
+          {saving ? "Saving…" : editing ? "Save Changes" : "Save"}
         </button>
+        {editing && <button type="button" onClick={() => { setEditing(null); setMessage(""); }}>Cancel</button>}
+        </fieldset>
       </form>
       <p role="status">{message}</p>
-<section aria-labelledby="members-heading">
-  <h2 id="members-heading">Registered Members</h2>
+        <section aria-labelledby="members-heading">
+          <h2 id="members-heading">Registered Members</h2>
 
-  {loadingMembers && <p role="status">Loading members…</p>}
+  <form role="search" onSubmit={handleSearch}>
+    <label htmlFor="member-search">Search by name or phone number</label>
+    <div>
+      <input
+        id="member-search"
+        type="search"
+        placeholder="Enter a name or phone number"
+        value={searchInput}
+        onChange={event => setSearchInput(event.target.value)}
+      />
+      <button type="submit">Search</button>
+      <button type="button" onClick={clearSearch}>Clear</button>
+    </div>
+  </form>
 
-  {listError && (
-    <p role="alert">
-      {listError}{' '}
-      <button
-        type="button"
-        onClick={() => setListVersion(version => version + 1)}
-      >
-        Retry
-      </button>
-    </p>
-  )}
+    <div style={{ marginTop: "12px", overflowX: "auto" }}>
+      {loadingMembers && <p role="status">Loading members…</p>}
 
-  {!loadingMembers && !listError && members.length === 0 && (
-    <p>No members registered yet.</p>
-  )}
+      {listError && (
+        <p role="alert">
+          {listError}{" "}
+          <button
+            type="button"
+            onClick={() => setListVersion(version => version + 1)}
+          >
+            Retry
+          </button>
+        </p>
+      )}
 
-  {members.length > 0 && (
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">ID</th>
-          <th scope="col">Name</th>
-          <th scope="col">Phone</th>
-          <th scope="col">Email</th>
-        </tr>
-      </thead>
-      <tbody>
-        {members.map(member => (
-          <tr key={member.id}>
-            <td>{member.id}</td>
-            <td>{member.name}</td>
-            <td>{member.phone}</td>
-            <td>{member.email || '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )}
+      {!loadingMembers && !listError && (
+        filteredMembers.length > 0 ? (
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Name</th>
+                <th scope="col">Phone</th>
+                <th scope="col">Email</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredMembers.map(member => (
+                <tr key={member.id}>
+                  <td>{member.id}</td>
+                  <td>{member.name}</td>
+                  <td>{member.phone}</td>
+                  <td>{member.email || "—"}</td>
+                  <td>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        setEditing(member);
+                        setMessage("");
+                        window.scrollTo(0, 0);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    {canDelete && (
+                      <button type="button" onClick={() => handleDelete(member)}>
+                        Delete
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p role="status">
+            {searchTerm
+              ? `No members found for “${searchTerm}”.`
+              : "No members registered yet."}
+          </p>
+        )
+      )}
+    </div>
 </section>
     </main>
   );
