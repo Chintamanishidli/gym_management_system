@@ -1,0 +1,161 @@
+.gym-access {
+  min-height: 100svh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(18rem, 0.9fr) minmax(22rem, 1.1fr);
+  background: #fafbf7;
+  color: #14251e;
+  text-align: left;
+  font-family: system-ui, sans-serif;
+  color-scheme: light;
+}
+
+.gym-access *,
+.gym-access *::before,
+.gym-access *::after {
+  box-sizing: border-box;
+}
+
+.gym-access-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(1.5rem, 5vw, 5rem);
+  color: white;
+  background: linear-gradient(155deg, #102d26 15%, #205542 75%, #307459);
+}
+
+.gym-wordmark {
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+
+.gym-brand-copy p {
+  margin: 0 0 0.6rem;
+  color: #c6e9cb;
+}
+
+.gym-brand-copy h1 {
+  max-width: 10ch;
+  margin: 0;
+  color: white;
+  font-size: clamp(2.5rem, 5vw, 5rem);
+  letter-spacing: -0.055em;
+  line-height: 1.03;
+}
+
+.gym-access-panel {
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 6vw, 5rem);
+}
+
+.gym-access-form-wrap {
+  width: min(100%, 25rem);
+}
+
+.gym-access-form-wrap h2 {
+  margin: 0;
+  color: #14251e;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  letter-spacing: -0.045em;
+}
+
+.gym-access-description,
+.gym-access-note {
+  color: #4d6056;
+  line-height: 1.5;
+}
+
+.gym-access-form-wrap form {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.6rem 0 1rem;
+}
+
+.gym-access-form-wrap label {
+  color: #14251e;
+  font-weight: 650;
+}
+
+.gym-access-form-wrap input {
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #adbeb2;
+  border-radius: 8px;
+  background: white;
+  color: #111;
+  font: inherit;
+}
+
+.gym-password-field {
+  position: relative;
+}
+
+.gym-password-field input {
+  padding-right: 4.5rem;
+}
+
+.gym-password-field button {
+  position: absolute;
+  top: 0;
+  right: 0.4rem;
+  height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  background: transparent;
+  color: #245940;
+  cursor: pointer;
+}
+
+.gym-access-submit {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #18523c;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gym-access-submit:disabled {
+  opacity: 0.65;
+}
+
+.gym-access-switch {
+  color: #18523c;
+  font-weight: 650;
+}
+
+.gym-access-error {
+  margin: 0;
+  color: #a12d26;
+}
+
+.gym-access :focus-visible {
+  outline: 3px solid #478c68;
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .gym-access {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+
+  .gym-access-brand {
+    gap: 1.5rem;
+  }
+
+  .gym-brand-copy h1 {
+    max-width: none;
+    font-size: 2rem;
+  }
+
+  .gym-access-panel {
+    padding-block: 2rem;
+  }
+}

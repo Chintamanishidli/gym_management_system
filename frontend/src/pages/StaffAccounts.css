@@ -1,0 +1,147 @@
+.staff-page {
+  --staff-ink: #18352d;
+  --staff-muted: #546a62;
+  --staff-line: #d7e4dc;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 3vw, 2.5rem) 2.5rem;
+  color: var(--staff-ink);
+  text-align: left;
+}
+
+.staff-heading,
+.staff-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.staff-heading {
+  margin-bottom: 1rem;
+}
+
+.staff-page h1,
+.staff-page h2,
+.staff-page h3 {
+  margin: 0;
+  color: var(--staff-ink);
+}
+
+.staff-heading p,
+.staff-card-heading p {
+  margin: .3rem 0 0;
+  color: var(--staff-muted);
+}
+
+.staff-total {
+  display: grid;
+  min-width: 8rem;
+  padding: .8rem 1.2rem;
+  border-radius: .85rem;
+  background: #d9efe3;
+}
+
+.staff-total span {
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.staff-total strong {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.staff-card {
+  margin-bottom: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.7rem);
+  border: 1px solid var(--staff-line);
+  border-radius: 1rem;
+  background: white;
+}
+
+.staff-table-wrap {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.staff-page table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.staff-page th,
+.staff-page td {
+  padding: .8rem .6rem;
+  border-bottom: 1px solid var(--staff-line);
+  text-align: left;
+}
+
+.staff-page thead th {
+  color: var(--staff-muted);
+  background: #f3f7f4;
+  font-size: .85rem;
+}
+
+.staff-refresh,
+.staff-create form button {
+  border: 1px solid #aec4b8;
+  border-radius: .55rem;
+  padding: .55rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.staff-refresh {
+  color: var(--staff-ink);
+  background: white;
+}
+
+.staff-create form {
+  display: grid;
+  gap: .8rem;
+  width: 100%;
+  max-width: 32rem;
+  margin-top: 1rem;
+}
+
+.staff-create label {
+  display: grid;
+  gap: .35rem;
+  color: var(--staff-ink);
+  font-weight: 600;
+}
+
+.staff-create input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: .7rem .85rem;
+  border: 1px solid #afc3b7;
+  border-radius: .55rem;
+  color: var(--staff-ink);
+  background: #fbfdfb;
+  font: inherit;
+}
+
+.staff-create input:focus-visible,
+.staff-page button:focus-visible {
+  outline: 3px solid #48896f;
+  outline-offset: 2px;
+}
+
+.staff-create form button[type="submit"],
+.staff-create form button:not([type]) {
+  justify-self: start;
+  background: #205c46;
+  color: white;
+}
+
+.staff-page button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.staff-error {
+  color: #8a3027;
+}
