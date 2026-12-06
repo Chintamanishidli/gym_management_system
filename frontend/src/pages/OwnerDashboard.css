@@ -1,0 +1,241 @@
+.gym-dashboard {
+  --ink: #182d29;
+  --muted: #52665f;
+  --line: #dce5df;
+  width: 100%;
+  min-height: 100vh;
+  background: #f6f8f5;
+  color: var(--ink);
+  text-align: left;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.gym-dashboard *,
+.gym-dashboard *::before,
+.gym-dashboard *::after {
+  box-sizing: border-box;
+}
+
+.gym-dashboard button {
+  cursor: pointer;
+  font: inherit;
+}
+
+.gym-dashboard button:focus-visible,
+.gym-dashboard a:focus-visible {
+  outline: 3px solid #166dad;
+  outline-offset: 3px;
+}
+
+.gym-nav,
+.gym-heading,
+.gym-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.gym-nav {
+  padding: 1rem clamp(1rem, 5vw, 5rem);
+  background: #173e35;
+}
+
+.gym-brand {
+  color: white;
+  font-size: 1.2rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.gym-nav nav,
+.gym-switch {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.gym-nav button {
+  border: 1px solid #77978b;
+  border-radius: 0.55rem;
+  padding: 0.45rem 0.85rem;
+  color: white;
+  background: transparent;
+}
+
+.gym-nav button:hover {
+  background: #2a584c;
+}
+
+.gym-nav nav a {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid #77978b;
+  border-radius: 0.55rem;
+  color: white;
+  text-decoration: none;
+}
+
+.gym-nav nav a:hover,
+.gym-nav nav a[aria-current="page"] {
+  background: #e0f2e8;
+  color: #173e35;
+}
+
+.gym-content {
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.gym-heading {
+  margin-bottom: 1.3rem;
+}
+
+.gym-date,
+.gym-empty {
+  color: var(--muted);
+}
+
+.gym-date,
+.gym-dashboard h1,
+.gym-dashboard h2 {
+  margin: 0;
+}
+
+.gym-dashboard h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+
+.gym-panel h2 {
+  font-size: 1.12rem;
+}
+
+.gym-link-button,
+.gym-text-button {
+  border: 0;
+  background: transparent;
+  color: #215d4b;
+  font-weight: 650;
+}
+
+.gym-link-button {
+  border: 1px solid #abc1b5;
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.85rem;
+}
+
+.gym-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.gym-stat,
+.gym-panel {
+  padding: clamp(1rem, 2vw, 1.4rem);
+  border-radius: 1rem;
+}
+
+.gym-stat h2 {
+  font-size: 0.91rem;
+  font-weight: 650;
+}
+
+.gym-stat strong {
+  display: block;
+  margin: 0.4rem 0;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-stat span {
+  color: #41564e;
+  font-size: 0.8rem;
+}
+
+.gym-stat--mint     { background: #d9efe3; }
+.gym-stat--peach    { background: #f9e5d5; }
+.gym-stat--blue     { background: #dfecf6; }
+.gym-stat--lavender { background: #ebe5f7; }
+
+.gym-panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+}
+
+.gym-panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.gym-switch {
+  padding: 0.2rem;
+  border-radius: 0.65rem;
+  background: #eef3ef;
+}
+
+.gym-switch button {
+  border: 0;
+  border-radius: 0.45rem;
+  padding: 0.35rem 0.8rem;
+  background: transparent;
+  color: var(--ink);
+}
+
+.gym-switch button[aria-pressed="true"] {
+  background: #235444;
+  color: white;
+}
+
+.gym-table-scroll {
+  overflow-x: auto;
+  margin-top: 0.75rem;
+}
+
+.gym-dashboard table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.gym-dashboard th,
+.gym-dashboard td {
+  padding: 0.65rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.gym-dashboard th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.gym-error {
+  padding: 0.7rem 1rem;
+  border-radius: 0.5rem;
+  background: #ffebe6;
+  color: #843622;
+}
+
+
+
+@media (max-width: 850px) {
+  .gym-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gym-panels { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 450px) {
+  .gym-nav nav { width: 100%; }
+  .gym-nav button { padding: 0.4rem 0.55rem; font-size: 0.88rem; }
+  .gym-stats { gap: 0.5rem; }
+  .gym-stat { padding: 0.8rem; }
+}
