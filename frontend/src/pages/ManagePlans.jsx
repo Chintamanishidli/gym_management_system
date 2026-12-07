@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../api/session';
+import './ManagePlans.css';
 
 async function request(url, method = 'GET', body) {
   const options = { method };
@@ -35,6 +36,10 @@ function todayInIndia() {
 export default function ManagePlans({ isOwner }) {
   const [plans, setPlans] = useState([]);
   const [members, setMembers] = useState([]);
+  const [currentPlans, setCurrentPlans] = useState(null);
+const [subscriptionError, setSubscriptionError] = useState('');
+const [subscriptionRefresh, setSubscriptionRefresh] = useState(0);
+const [directoryLoaded, setDirectoryLoaded] = useState(false);
   const [planId, setPlanId] = useState('');
   const [memberId, setMemberId] = useState('');
   const [description, setDescription] = useState('');
@@ -52,6 +57,7 @@ export default function ManagePlans({ isOwner }) {
         if (!active) return;
         setPlans(options);
         setMembers(customers);
+        setDirectoryLoaded(true);
       })
       .catch(error => {
         if (active) setMessage(error.message);
@@ -81,6 +87,21 @@ export default function ManagePlans({ isOwner }) {
     description !== (plan.description ?? '') ||
     price !== String(plan.price ?? '')
   );
+  useEffect(() => {
+  let active = true;
+
+  request('/api/member-plans/current')
+    .then(data => {
+      if (!active) return;
+      setCurrentPlans(Object.values(data));
+      setSubscriptionError('');
+    })
+    .catch(error => {
+      if (active) setSubscriptionError(error.message);
+    });
+
+  return () => { active = false; };
+}, [subscriptionRefresh]);
 
   function selectPlan(id) {
     const selected = plans.find(item => String(item.id) === id);
@@ -128,6 +149,7 @@ export default function ManagePlans({ isOwner }) {
         });
 
         setTerms(current => [saved, ...current]);
+        setSubscriptionRefresh(value => value + 1);
         setMessage(
           `${latest ? 'Membership renewed' : 'Plan assigned'}. ` +
           `Valid from ${saved.starts_on} through ${saved.valid_through}.`
@@ -141,133 +163,60 @@ export default function ManagePlans({ isOwner }) {
   }
 
   return (
-    <section>
-      <h2>Membership plans</h2>
+    <section className="plans-page">
+  <h2 className="plans-title">Membership plans</h2>
 
-      <form onSubmit={submit}>
-        <fieldset disabled={busy}>
-          <legend>Plan and member details</legend>
+  <dl className="plans-totals">
+    <div>
+      <dt>Available plans</dt>
+      <dd>{directoryLoaded ? plans.length : '…'}</dd>
+    </div>
+    <div>
+      <dt>Registered members</dt>
+      <dd>{directoryLoaded ? members.length : '…'}</dd>
+    </div>
+    <div>
+      <dt>Active subscribers</dt>
+      <dd>{subscriptionError ? '—' : (currentPlans?.length ?? '…')}</dd>
+    </div>
+  </dl>
 
-          <p>
-            <label>
-              Plan duration<br />
-              <select value={planId} onChange={e => selectPlan(e.target.value)} required>
-                <option value="">Select a plan</option>
-                {plans.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {item.duration_months === 12 ? '1 Year' :
-                      `${item.duration_months} ${item.duration_months === 1 ? 'Month' : 'Months'}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </p>
+  <section className="plans-breakdown" aria-labelledby="plans-breakdown-title">
+    <h3 id="plans-breakdown-title">Members by plan</h3>
 
-          <p>
-            <label>
-              Description<br />
-              <textarea
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-                readOnly={!isOwner}
-                disabled={!plan}
-                maxLength={2000}
-                rows={3}
-              />
-            </label>
-          </p>
+    {subscriptionError ? (
+      <p role="alert">{subscriptionError}</p>
+    ) : !directoryLoaded || currentPlans === null ? (
+      <p role="status">Loading plans…</p>
+    ) : (
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Membership plan</th>
+            <th scope="col">Active members</th>
+          </tr>
+        </thead>
+        <tbody>
+          {plans.map(option => {
+            const count = currentPlans.filter(
+              term => Number(term.duration_months) === Number(option.duration_months)
+            ).length;
 
-          <p>
-            <label>
-              Price (₹)<br />
-              <input
-                type="number"
-                min="0.01"
-                max="99999999.99"
-                step="0.01"
-                value={price}
-                onChange={e => setPrice(e.target.value)}
-                readOnly={!isOwner}
-                disabled={!plan}
-                required
-              />
-            </label>
-          </p>
-
-          {isOwner && (
-            <button type="submit" value="save-plan" disabled={!plan}>
-              Save plan details
-            </button>
-          )}
-
-          <p>
-            <label>
-              Member<br />
-              <select value={memberId} onChange={e => selectMember(e.target.value)}>
-                <option value="">Select a registered member</option>
-                {members.map(member => (
-                  <option key={member.id} value={member.id}>
-                    {member.name} · {member.phone}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </p>
-
-          {memberId && terms !== null && !latest && (
-            <p>
-              <label>
-                Membership start date<br />
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={e => setStartDate(e.target.value)}
-                />
-              </label>
-            </p>
-          )}
-
-          {latest && <p>Latest membership is valid through <strong>{latest.valid_through}</strong>.</p>}
-          {hasEdits && <p>Save the plan details before assigning or renewing.</p>}
-          {plan && plan.price == null && !hasEdits && <p>The owner needs to set a price.</p>}
-
-          <button
-            type="submit"
-            value="assign-or-renew"
-            disabled={!plan || plan.price == null || !memberId || terms === null ||
-              hasEdits || (!latest && !startDate)}
-          >
-            {latest ? 'Renew plan' : 'Assign plan'}
-          </button>
-        </fieldset>
-      </form>
-
-      <p role="status">{message}</p>
-
-      {memberId && terms !== null && (
-        <section>
-          <h3>Membership history</h3>
-          {terms.length === 0 ? <p>No plan assigned yet.</p> : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Plan</th><th>Price</th><th>Start date</th><th>Valid through</th>
-                </tr>
-              </thead>
-              <tbody>
-                {terms.map(term => (
-                  <tr key={term.id}>
-                    <td>{term.plan_name}</td>
-                    <td>₹{term.price}</td>
-                    <td>{term.starts_on}</td>
-                    <td>{term.valid_through}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-      )}
+            return (
+              <tr key={option.id}>
+                <td>{option.name}</td>
+                <td>
+                  <span className={count > 0 ? 'plans-count has-members' : 'plans-count'}>
+                    {count}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    )}
+  </section>
     </section>
   );
 }

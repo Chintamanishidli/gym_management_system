@@ -109,3 +109,12 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+
+:root:has(.staff-page) {
+  color-scheme: light;
+  --bg: #fff;
+  --text: #242424;
+  --text-h: #111;
+  --border: #e5e4e7;
+}

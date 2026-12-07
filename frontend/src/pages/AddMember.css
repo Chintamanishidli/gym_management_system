@@ -422,3 +422,61 @@
   background: #ffcaca;
   border-color: #cd8080;
 }
+html:has(.gym-members),
+html:has(.gym-members) :is(body, #root, .gym-content) {
+  color-scheme: light;
+  background-color: #fff;
+  color: #242424;
+  --text: #242424;
+  --text-h: #111;
+  --border: #e5e4e7;
+  --bg: #fff;
+}
+.gym-members .gm-present,
+.gym-members .gm-checkin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 34px;
+  padding: 0.35rem 0.8rem;
+  box-sizing: border-box;
+  font: 600 0.875rem/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.gym-members .gm-present {
+  color: #19583b;
+  background: #eaf6ee;
+  border: 1px solid #bfdfc9;
+  border-radius: 999px;
+}
+
+.gym-members .gm-present-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #287348;
+}
+
+.gym-members .gm-checkin {
+  color: #fff;
+  background: #205d47;
+  border: 1px solid #205d47;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.gym-members .gm-checkin:hover:not(:disabled) {
+  background: #164634;
+}
+
+.gym-members .gm-checkin:focus-visible {
+  outline: 3px solid #327e60;
+  outline-offset: 3px;
+}
+
+.gym-members .gm-checkin:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

@@ -11,6 +11,7 @@ use App\Http\Controllers\TrainingPlaneController;
 use App\Http\Controllers\PlanOptionController;
 use App\Http\Controllers\MemberPlanController;
 use App\Http\Controllers\RenewalRequestController;
+use App\Http\Controllers\MemberCheckinController;
 
 Route::middleware('web')->group(function () {
     Route::get('/session', function (Request $request) {
@@ -24,11 +25,11 @@ Route::middleware('web')->group(function () {
     });
 
     Route::post('/login', function (Request $request) {
-       $credentials = $request->validate([
-    'email' => ['required', 'email'],
-    'password' => ['required', 'string'],
-    'role' => ['required', 'in:owner,staff'],
-]);
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+            'role' => ['required', 'in:owner,staff'],
+        ]);
 
         $credentials['role'] = ['owner', 'staff'];
 
@@ -93,6 +94,7 @@ Route::middleware('web')->group(function () {
             'staff' => $staff,
         ])->header('Cache-Control', 'no-store');
     })->middleware('auth');
+
     Route::post('/staff', function (Request $request) {
         abort_unless($request->user()->role === 'owner', 403);
 
@@ -135,12 +137,65 @@ Route::middleware('web')->group(function () {
         return response()->noContent();
     })->middleware('auth');
 
+    Route::get('/checkins/today', function () {
+        $today = now('Asia/Kolkata')->toDateString();
+
+        $arrivals = \Illuminate\Support\Facades\DB::table('gym_checkins')
+        ->where('checked_on', $today)
+        ->pluck('checked_in_at', 'member_id');
+
+        return response()->json((object) $arrivals->all())
+        ->header('Cache-Control', 'no-store');
+    });
+
+    Route::get('/member-plans/current', function () {
+    $today = now('Asia/Kolkata')->toDateString();
+
+    $plans = \Illuminate\Support\Facades\DB::table('member_plan_terms')
+        ->where('starts_on', '<=', $today)
+        ->where('valid_through', '>=', $today)
+        ->orderByDesc('starts_on')
+        ->get([
+            'id',
+            'member_id',
+            'plan_name',
+            'duration_months',
+            'price',
+            'starts_on',
+            'valid_through',
+        ])
+        ->unique('member_id')
+        ->keyBy('member_id');
+
+    return response()->json((object) $plans->all())
+        ->header('Cache-Control', 'no-store');
+});
+
     Route::middleware(['auth', 'can:manage-members'])->group(function () {
         Route::get('/owner/dashboard', function (Request $request) {
             abort_unless($request->user()->role === 'owner', 403);
 
             $today = \Carbon\CarbonImmutable::today('Asia/Kolkata');
             $day = $today->toDateString();
+
+            $memberAttendance = DB::table('gym_checkins as checkins')
+    ->join('members', 'members.id', '=', 'checkins.member_id')
+    ->where('checkins.checked_on', $day)
+    ->orderBy('checkins.checked_in_at')
+    ->orderBy('members.id')
+    ->select('members.id', 'members.name')
+    ->selectRaw('UNIX_TIMESTAMP(checkins.checked_in_at) as arrival_timestamp')
+    ->get()
+    ->map(function ($row) {
+        return [
+            'id' => $row->id,
+            'name' => $row->name,
+            'first_seen_at' => \Carbon\CarbonImmutable::createFromTimestamp(
+                (int) $row->arrival_timestamp,
+                'Asia/Kolkata'
+            )->toIso8601String(),
+        ];
+    });
 
             $activeTerms = \Illuminate\Support\Facades\DB::table('member_plan_terms')
                 ->where('starts_on', '<=', $day)
@@ -180,13 +235,17 @@ Route::middleware('web')->group(function () {
                         )->toIso8601String(),
                     ];
                 });
-
-            return response()->json([
-                'summary' => [
-                    'active_members' => $activeMembers,
-                    'expiring_soon' => $expiringSoon,
-                    'staff_logins_today' => $staffAttendance->count(),
-                ],
+                return response()->json([
+                    'summary' => [
+                        'active_members' => $activeMembers,
+                        'expiring_soon' => $expiringSoon,
+                        'member_checkins_today' => DB::table('gym_checkins')
+                        ->where('checked_on', $day)
+                        ->distinct()
+                        ->count('member_id'),
+                        'staff_logins_today' => $staffAttendance->count(),
+                    ],
+                'member_attendance' => $memberAttendance->values()->all(),
                 'staff_attendance' => $staffAttendance,
             ]);
         });
@@ -206,5 +265,6 @@ Route::middleware('web')->group(function () {
         Route::post('/members/{member}/renewal-requests', [RenewalRequestController::class, 'store']);
         Route::post('/members/{member}/renewal-requests/{renewal}/approve', [RenewalRequestController::class, 'approve']);
         Route::post('/members/{member}/renewal-requests/{renewal}/payment', [RenewalRequestController::class, 'recordPayment']);
+        Route::post('/members/{member}/checkin', [MemberCheckinController::class, 'store']);
     });
 });
